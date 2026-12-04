@@ -904,4 +904,67 @@ const ofOpenBefore227=ofOpen225;ofOpen225=async function(){await ofOpenBefore227
    const d=document.getElementById('modal205');if(d){if(!d.open)d.showModal();done(d,'Téléchargement annulé','Le mode terrain <b>n’est pas activé</b>.<br>Ce qui était déjà téléchargé reste sur le téléphone.',true);}}
   return r;};
 })();
+</script><script>/* etape260 (portail) : moins de déconnexions.
+   1. Avant, si le service de connexion (Clerk) n'avait « pas de session » pendant moins d'une seconde
+      (au réveil du PC, après une longue pause, pendant que Clerk se met à jour), l'appli concluait
+      « session expirée », OUBLIAIT « Se souvenir de moi » et réaffichait la page de connexion.
+      Maintenant : on redemande à Clerk pendant quelques secondes (relecture de la session, reprise de la
+      session encore valide). La page de connexion n'apparaît que si Clerk confirme que la session est finie.
+   2. Maintien de la connexion : toutes les 4 minutes quand l'appli est affichée, et dès que tu reviens
+      sur l'appli (onglet, PC sorti de veille, retour du réseau), le jeton est renouvelé en arrière-plan.
+      Ce maintien ne fait jamais apparaître la page de connexion.
+   Aucun réglage Clerk ni Supabase n'est modifié. Diagnostic : maintien260.etat() */
+(function(){
+'use strict';
+if(window.__keep260||typeof portalClerkToken!=='function'||typeof ensurePortalClerk!=='function')return;window.__keep260=true;
+const st={recup:0,recupOk:0,maintien:0,maintienOk:0,dernier:0,derniereErreur:''};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const noSession=e=>/Aucune session Clerk active/i.test(String(e&&e.message||e||''));
+async function recover(){
+ st.recup++;
+ const C=await ensurePortalClerk();
+ for(let i=0;i<12;i++){
+  if(C.session){st.recupOk++;return true;}
+  if(i===0||i===5){try{if(C.client&&typeof C.client.reload==='function')await C.client.reload();}catch(e){}}
+  try{
+   const list=[].concat(C.client&&(C.client.signedInSessions||C.client.activeSessions||C.client.sessions)||[]).filter(s=>s&&s.id&&(!s.status||s.status==='active'));
+   if(list.length&&typeof C.setActive==='function'){await C.setActive({session:list[0].id});}
+  }catch(e){}
+  if(C.session){st.recupOk++;return true;}
+  await sleep(400);
+ }
+ return !!C.session;
+}
+const prev=portalClerkToken;
+portalClerkToken=async function(){
+ try{return await prev.apply(this,arguments);}
+ catch(e){
+  if(!noSession(e)||!navigator.onLine)throw e;
+  let ok=false;try{ok=await recover();}catch(x){}
+  if(!ok)throw e;
+  return await prev.apply(this,arguments);
+ }
+};
+let busy=false;
+async function keep(reason){
+ if(busy||!navigator.onLine)return;
+ if(reason==='minuterie'&&document.hidden)return;
+ try{if(typeof awaitingPortalLogin!=='undefined'&&awaitingPortalLogin)return;}catch(e){}
+ if(!window.Clerk)return;
+ busy=true;st.maintien++;
+ try{
+  const C=window.Clerk;
+  try{if(C.session&&typeof C.session.touch==='function')await Promise.race([C.session.touch(),sleep(8000)]);}catch(e){}
+  await Promise.race([portalClerkToken(true),sleep(15000).then(()=>{throw new Error('délai dépassé');})]);
+  st.maintienOk++;st.dernier=Date.now();
+ }catch(e){st.derniereErreur=String(e&&e.message||e).slice(0,160);try{window.why160&&window.why160('Maintien de la connexion ('+reason+') : '+st.derniereErreur);}catch(x){}}
+ finally{busy=false;}
+}
+setInterval(()=>keep('minuterie'),240000);
+const back=()=>{if(!document.hidden&&Date.now()-st.dernier>60000)keep('retour');};
+document.addEventListener('visibilitychange',back);
+window.addEventListener('focus',back);
+window.addEventListener('online',()=>setTimeout(()=>keep('réseau'),2000));
+window.maintien260={etat:()=>Object.assign({},st,{dernier:st.dernier?new Date(st.dernier).toLocaleTimeString('fr-FR'):'jamais'}),maintenant:()=>keep('manuel')};
+})();
 </script></body></html>
