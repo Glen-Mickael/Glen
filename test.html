@@ -1064,7 +1064,7 @@ window.maintien260={etat:()=>Object.assign({},st,{dernier:st.dernier?new Date(st
 </script>
 <style>/* etape352 : pas de « tirer vers le bas pour recharger » */html,body{overscroll-behavior-y:contain}</style><script>/* etape352 : journal des redémarrages de l'appli (pour comprendre les « sauts » sur téléphone) */
 (function(){'use strict';
-var HB='glen_vivant_352',J='glen_redemarrages_352',now=Date.now(),prev=null,why='',log=[];
+var phone=false;try{phone=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);}catch(e){}var HB='glen_vivant_352',J='glen_redemarrages_352',now=Date.now(),prev=null,why='',log=[];
 try{prev=JSON.parse(localStorage.getItem(HB)||'null');}catch(e){}
 try{log=JSON.parse(localStorage.getItem(J)||'[]');}catch(e){}
 function since(k){try{return now-(Number(localStorage.getItem(k))||0);}catch(e){return 1e12;}}
@@ -1073,7 +1073,7 @@ try{
  if(since('glen_reveil276')<90000)why='déblocage automatique (connexion bloquée)';
  else if(sync&&now-sync.at<90000)why='« Tout synchroniser »';
  else if(sessionStorage.getItem('glen_worker_refresh_v182')&&!sessionStorage.getItem('glen_vu_352'))why='nouvelle version de l’appli';
- else if(prev&&now-prev.t<180000)why=prev.cache?'le téléphone a fermé l’appli en arrière-plan (souvent après une photo ou en changeant d’appli)':'rechargement de la page (F5, geste vers le bas ou plantage du navigateur)';
+ else if(prev&&now-prev.t<180000)why=prev.cache?(phone?'le téléphone a fermé l’appli en arrière-plan (souvent après une photo ou en changeant d’appli)':'Chrome a mis l’onglet en veille pendant qu’il était en arrière-plan (économiseur de mémoire)'):'rechargement de la page (F5, geste vers le bas ou plantage du navigateur)';if(document.wasDiscarded)why=phone?'le téléphone a fermé l’appli en arrière-plan (manque de mémoire)':'Chrome a mis l’onglet en veille pour économiser la mémoire';/* etape358 */
 }catch(e){}
 try{sessionStorage.setItem('glen_vu_352','1');}catch(e){}
 if(why&&prev&&prev.app){
@@ -1081,7 +1081,7 @@ if(why&&prev&&prev.app){
  try{localStorage.setItem(J,JSON.stringify(log.slice(0,15)));}catch(e){}
  var show=function(){var t=document.createElement('div');t.setAttribute('role','status');
   t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483600;max-width:min(640px,94vw);background:#7a4b00;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.3)';
-  t.textContent='⚠️ L’appli a redémarré : '+why+'. Tes saisies en attente sont gardées sur l’appareil.';document.body.appendChild(t);setTimeout(function(){t.remove();},12000);};
+  t.textContent='⚠️ L’appli a redémarré : '+why+'. Tes saisies en attente sont gardées sur l’appareil.'+(!phone&&/veille|arrière-plan/.test(why)?' Pour l’éviter : Chrome › Paramètres › Performances › « Toujours garder ces sites actifs » › ajouter glen-mickael.github.io.':'');document.body.appendChild(t);setTimeout(function(){t.remove();},12000);};
  if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true});
 }
 function beat(){try{var a=document.body&&document.body.classList.contains('active');var b=document.getElementById('brand80');
