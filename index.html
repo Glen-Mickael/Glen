@@ -1083,7 +1083,7 @@ if(why&&prev&&prev.app){
  var show=function(){var t=document.createElement('div');t.setAttribute('role','status');
   t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483600;max-width:min(640px,94vw);background:#7a4b00;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.3)';
   t.textContent='⚠️ L’appli a redémarré : '+why+'. Tes saisies en attente sont gardées sur l’appareil.'+(!phone&&/veille|arrière-plan/.test(why)?' Pour l’éviter : Chrome › Paramètres › Performances › « Toujours garder ces sites actifs » › ajouter glen-mickael.github.io.':'');document.body.appendChild(t);setTimeout(function(){t.remove();},12000);};
- if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true});
+ /* etape370 : bandeau retiré à la demande de Mickaël ; le journal reste (window.redemarrages352()) */
 }
 function beat(){try{var a=document.body&&document.body.classList.contains('active');var b=document.getElementById('brand80');
  var mo=0;try{mo=Math.round(performance.memory.usedJSHeapSize/1048576);}catch(_){}localStorage.setItem(HB,JSON.stringify({t:Date.now(),cache:document.hidden,app:a?(b&&b.textContent||'appli'):'',mo:mo}));}catch(e){}}
