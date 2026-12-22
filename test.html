@@ -1093,4 +1093,39 @@ window.addEventListener('pagehide',function(){if(document.visibilityState==='vis
 window.redemarrages352=function(){try{return JSON.parse(localStorage.getItem(J)||'[]');}catch(e){return [];}};
 })();
 </script>
-</body></html>
+<script>/* etape390 (portail) : sur TÉLÉPHONE, les boutons « 📋 Copier … pour Claude » (pastille et mode terrain)
+   deviennent « 📧 Envoyer les erreurs par mail » : la messagerie du téléphone s'ouvre déjà remplie
+   (adresse réglée par l'administrateur, objet avec le nom du poseur et la date, détail des erreurs).
+   Le poseur n'a plus qu'à appuyer sur Envoyer. Sur PC, la copie reste comme avant.
+   L'adresse se règle UNE fois par un administrateur, dans la pastille (journal) : « 📧 Adresse qui reçoit les erreurs des poseurs ».
+   Nécessite le SQL 391 (GLEN). Sans lui ou sans adresse réglée : on garde l'ancien bouton. */
+(function(){'use strict';if(window.__mail390)return;window.__mail390=true;
+ const MAX=1800,LABEL='📧 Envoyer les erreurs par mail';
+ const phone=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+ function client(){try{const w=document.getElementById('frame')?.contentWindow;if(!w)return null;return w.supabaseClient||w.eval('typeof sb!=="undefined"?sb:(typeof supabaseClient!=="undefined"?supabaseClient:null)');}catch(e){return null;}}
+ let cache=null,cacheAt=0;
+ async function info(force){if(!force&&cache&&Date.now()-cacheAt<(cache.mail?300000:20000))return cache;const c=client();if(!c)return cache;
+  try{const r=await c.rpc('mail_erreurs_info_v391');if(!r.error&&r.data){cache=r.data;cacheAt=Date.now();}}catch(e){}return cache;}
+ async function report(id){let list=[];try{const n=typeof offNet63==='function'?offNet63():window.glenNet63;list=((await n?.queue?.())||[]).filter(o=>o.status==='erreur');}catch(e){}
+  let t='';try{t=window.glenOpReport202?window.glenOpReport202(id==='glenCopy202'?list:[]):'';}catch(e){}return t||'Aucun détail disponible.';}
+ async function send(btn){let i=await info();if(!i||!i.mail)i=await info(true);if(!i||!i.mail){alert('L’adresse qui reçoit les erreurs n’est pas encore réglée. Demande à l’administrateur.');return false;}
+  const old=btn.textContent;btn.textContent='📧 Ouverture de la messagerie…';
+  const now=new Date(),date=now.toLocaleDateString('fr-FR')+' '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),nom=i.nom||'poseur';
+  let body='Erreurs de l’appli GLEN envoyées par '+nom+' le '+date+'.\nAppareil : '+navigator.userAgent+'\n\n'+await report(btn.id);
+  if(body.length>MAX)body=body.slice(0,MAX)+'\n… (tronqué)';
+  window.location.href='mailto:'+encodeURIComponent(i.mail).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Erreur appli GLEN – '+nom+' – '+date)+'&body='+encodeURIComponent(body);
+  setTimeout(()=>{if(btn.isConnected)btn.textContent=old;},4000);return true;}
+ if(phone()){
+  document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('#glenCopy202,#glenManque205');if(!b||b.dataset.m390!=='1')return;ev.preventDefault();ev.stopImmediatePropagation();send(b);},true);
+ }
+ /* réglage de l'adresse : administrateur, dans la pastille (journal) */
+ async function adminBox(){const j=document.getElementById('glenJournal63');if(!j||j.querySelector('#mail390box'))return;const i=await info();if(!i||i.role!=='admin'||!j.isConnected||j.querySelector('#mail390box'))return;
+  const box=document.createElement('div');box.id='mail390box';box.style.cssText='margin:10px 0;padding:10px;border:1px solid #d0d5dd;border-radius:10px;background:#f8fbfd;font:13px Arial';
+  box.innerHTML='<b>📧 Adresse qui reçoit les erreurs des poseurs</b><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="email" id="mail390in" style="flex:1 1 200px;padding:7px;border:1px solid #cbd5e1;border-radius:8px" placeholder="adresse e-mail"><button type="button" id="mail390ok" style="border:0;background:#1769aa;color:#fff;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">Enregistrer</button></div><div id="mail390msg" style="margin-top:4px;color:#475467"></div>';
+  j.prepend(box);const inp=box.querySelector('#mail390in'),msg=box.querySelector('#mail390msg');inp.value=i.mail||'';
+  box.querySelector('#mail390ok').onclick=async()=>{const c=client();if(!c){msg.textContent='Appli pas encore prête, réessaie.';return;}msg.textContent='Enregistrement…';
+   try{const r=await c.rpc('mail_erreurs_set_v391',{p_mail:inp.value});if(r.error)throw r.error;await info(true);msg.textContent='✓ Enregistré : les téléphones des poseurs l’utiliseront.';relabel(true);}catch(e){msg.textContent='⚠️ '+(e.message||e);}};}
+ async function relabel(force){if(!phone())return;const i=await info();const ok=!!(i&&i.mail);
+  for(const id of ['glenCopy202','glenManque205']){const b=document.getElementById(id);if(!b)continue;if(ok&&(b.dataset.m390!=='1'||force)){b.dataset.m390='1';b.textContent=LABEL;}}}
+ let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;relabel();adminBox();},200);}).observe(document.documentElement,{childList:true,subtree:true});
+})();</script></body></html>
