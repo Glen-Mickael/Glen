@@ -479,21 +479,21 @@ function portalProbe63(){
  if(!navigator.onLine)return Promise.resolve(false);
  if(netProbe63&&Date.now()-netProbeAt63<15000)return netProbe63;
  netProbeAt63=Date.now();
- netProbe63=offTimeout63(fetch('./sw.js?reseau='+Date.now(),{cache:'no-store'}).then(r=>r.ok||r.status>0),3000).then(ok=>(netProbeOk63=!!ok),()=>(netProbeOk63=false));
+ netProbe63=offTimeout63(fetch('./sw.js?reseau='+Date.now(),{cache:'no-store'}).then(r=>r.ok||r.status>0),8000) /* etape393 : 8 s au lieu de 3 */.then(ok=>(netProbeOk63=!!ok),()=>(netProbeOk63=false));
  return netProbe63;
 }
 async function portalTokenOrOffline63(forceRefresh=false){
  const s=offSession63();
  if(!s)return portalClerkToken(forceRefresh);
  if(!navigator.onLine||Date.now()<clerkDownUntil63){offSetMode63(true);return offFakeToken63(s);}
- if(!(await portalProbe63())){window.why160('Le site de l’appli (GitHub) ne répond pas en 3 s');clerkDownUntil63=Date.now()+45000;offSetMode63(true);return offFakeToken63(s);}
+ if(!(await portalProbe63())){/* etape393 : GitHub lent ne veut pas dire « pas de réseau » : on essaie quand même la vraie connexion */try{return await offTimeout63(portalClerkToken(forceRefresh),8000);}catch(e393){}window.why160('Ni le site de l’appli (GitHub) ni la connexion (Clerk) ne répondent en 8 s');clerkDownUntil63=Date.now()+20000;offSetMode63(true);return offFakeToken63(s);}
  try{return await offTimeout63(portalClerkToken(forceRefresh),8000);}
- catch(e){window.why160(e);if(navigator.onLine&&/Aucune session Clerk active/i.test(String(e&&e.message||''))&&window.needLogin161&&window.needLogin161())throw e;clerkDownUntil63=Date.now()+45000;offSetMode63(true);return offFakeToken63(s);}
+ catch(e){window.why160(e);if(navigator.onLine&&/Aucune session Clerk active/i.test(String(e&&e.message||''))&&window.needLogin161&&window.needLogin161())throw e;clerkDownUntil63=Date.now()+20000;offSetMode63(true);return offFakeToken63(s);}
 }
 setInterval(()=>{if(!clerkDownUntil63||!navigator.onLine)return;netProbeAt63=0;portalProbe63().then(ok=>{if(!ok)return;offTimeout63(portalClerkTokenReal63(),8000).then(()=>{clerkDownUntil63=0;offSetMode63(false);},()=>{});});},20000);
 async function portalOfflineRemember63(f){
  bootStep63('session demandée');const s=offSession63();if(!s)return false;
- if(navigator.onLine&&await portalProbe63()){try{await offTimeout63(ensurePortalClerk(),12000);return false;}catch(e){window.why160(e);clerkDownUntil63=Date.now()+45000;}}else{window.why160(navigator.onLine?'Le site de l’appli (GitHub) ne répond pas en 3 s':'Le téléphone/PC indique : pas de réseau');}clerkDownUntil63=Date.now()+45000;
+ if(navigator.onLine&&await portalProbe63()){try{await offTimeout63(ensurePortalClerk(),12000);return false;}catch(e){window.why160(e);clerkDownUntil63=Date.now()+20000;}}else{window.why160(navigator.onLine?'Le site de l’appli (GitHub) ne répond pas en 8 s':'Le téléphone/PC indique : pas de réseau');}clerkDownUntil63=Date.now()+20000;
  offSetMode63(true);bootStep63('ouverture hors réseau');
  f.contentWindow.postMessage({type:'clerk-remember-result',ok:true,token:offFakeToken63(s),offline:true},'*');
  return true;
